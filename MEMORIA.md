@@ -1,0 +1,10 @@
+# MEMORIA
+
+- 2026-12-22: Создана полная играбельная вертикальная 2D Survival RPG «Эхо забытого мира» (Godot 4.7.2, GDScript, `gl_compatibility`, портрет `360x640`, nearest-neighbor pixel art).
+- 2026-12-22: Структура: `main.gd`/`main.tscn` (меню, слоты сохранений, сложность), `scripts/data/game_data.gd`, `scripts/core/` (`game_constants.gd`, `game_state.gd`, `sprite_factory.gd`, `sound_manager.gd`), `scripts/world/` (`world_generator.gd`, `world_scene.gd`), `scripts/entities/` (`player.gd`, `enemy.gd`, `projectile.gd`), `scripts/ui/` (`virtual_joystick.gd` -> `class_name TouchPad`, `map_view.gd`, `game_hud.gd`).
+- 2026-12-22: Важно для Godot 4.7: встроенный класс `VirtualJoystick` уже существует в движке — поэтому пользовательский джойстик назван `TouchPad`.
+- 2026-12-22: Проверка: `gdparse main.gd scripts/*/*.gd` и headless smoke-test в Godot 4.7 прошли без ошибок (14 тайлов, 26 объектов окружения, 14 построек, 13 существ/боссов, 50 предметов, мир 96×96, 3 подземелья, сохранения/загрузка с `.bak`).
+- 2026-12-22: `export_presets.cfg` не менялся вручную — для сборки APK использовать инструмент экспорта Hefesto (`godot_export_apk` / панель Taller).
+- 2026-12-22: Большое обновление v2: добавлены `catalog_skins.gd` (60 скинов: 30 обычных + 30 VIP, 8 VIP-эффектов), `catalog_village.gd` (17 зданий с уровнями 1–3, 12 NPC, товары, акции, 8 событий), `skin_sprite_builder.gd` (разные силуэты/оружие/крылья/шляпы/анимации), `billing_service.gd` (заглушка беты «Скоро после релиза»), `economy_manager.gd` (монеты, защита от переполнения и двойного начисления дохода), `aura_fx.gd`, `village_npc.gd`, `shop_panel.gd`, `village_panel.gd`. `SAVE_VERSION = 2` с обратной миграцией v1→v2.
+- 2026-12-22: Проверка v2: `gdparse` и headless smoke-test Godot 4.7.2 прошли полностью (60 скинов × 6 анимаций, бета-блокировка VIP, 12 NPC, 17×3 зданий, покупки/продажа/акции, апгрейд Ур.1→3, экономика деревни, все панели, миграция сохранений v1→v2).
+- 2026-12-22: Старый `juego.apk` от v1 остался в корне; для новой сборки APK нужно пересобрать через Taller.
