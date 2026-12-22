@@ -1,0 +1,18 @@
+{
+  "name": "Эхо забытого мира",
+  "short_name": "Эхо мира",
+  "description": "2D Vertical Pixel-Art Survival RPG для iPhone",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e1620",
+  "theme_color": "#0e1620",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

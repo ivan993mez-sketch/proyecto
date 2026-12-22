@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Эхо мира" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0e1620" />
+  <title>Эхо забытого мира — Echoes of the Forgotten World</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" aria-label="Echoes of the Forgotten World"></canvas>
+
+    <!-- Main Menu Overlay -->
+    <div id="menuOverlay" class="overlay">
+      <div class="menu-bg-glow"></div>
+      <div class="menu-card">
+        <canvas id="menuArchCanvas" width="112" height="104" class="pixel-canvas menu-arch"></canvas>
+        <h1 id="menuTitle" class="menu-title">Эхо забытого мира</h1>
+        <p id="menuSub" class="menu-sub">2D Vertical Survival RPG</p>
+        <div id="menuBody" class="menu-body"></div>
+      </div>
+    </div>
+
+    <!-- Active In-Game HUD -->
+    <div id="hud" class="hidden">
+      <div id="topHud" class="top-hud">
+        <div class="hud-row1">
+          <div id="infoLabel" class="info-label">День 1 06:43 | Ясно</div>
+          <div id="coinLabel" class="coin-label">36.6° 150🪙</div>
+          <button id="pauseBtn" class="mini-btn" type="button" aria-label="Пауза">II</button>
+        </div>
+        <div class="bars-row">
+          <div class="bar-wrap" title="Здоровье"><div id="hpFill" class="bar-fill hp"></div></div>
+          <div class="bar-wrap" title="Выносливость"><div id="stamFill" class="bar-fill stam"></div></div>
+          <div class="bar-wrap" title="Голод"><div id="hungerFill" class="bar-fill hunger"></div></div>
+          <div class="bar-wrap" title="Жажда"><div id="thirstFill" class="bar-fill thirst"></div></div>
+        </div>
+        <div class="nav-row" id="navRow"></div>
+      </div>
+
+      <div id="statusBadges" class="status-badges"></div>
+      <div id="questBanner" class="quest-banner"></div>
+
+      <div id="bossBox" class="boss-box hidden">
+        <div id="bossLabel" class="boss-label"></div>
+        <div class="boss-bar-wrap"><div id="bossFill" class="boss-fill"></div></div>
+      </div>
+
+      <div id="toastBox" class="toast-box"></div>
+
+      <!-- Fishing Bar -->
+      <div id="fishingBox" class="fishing-box hidden">
+        <div class="fishing-title" id="fishingTitle">Тяни!</div>
+        <div class="bar-wrap tall"><div id="fishingFill" class="bar-fill thirst"></div></div>
+      </div>
+
+      <!-- Build Mode Toolbar -->
+      <div id="buildBar" class="build-bar hidden">
+        <div id="buildScroll" class="build-scroll"></div>
+      </div>
+
+      <!-- Bottom Controls -->
+      <div id="controlsLayer" class="controls-layer">
+        <div id="joystickArea" class="joystick-area" aria-label="Джойстик">
+          <div id="joystickBase" class="joystick-base">
+            <div id="joystickKnob" class="joystick-knob"></div>
+          </div>
+        </div>
+
+        <div id="hotbar" class="hotbar"></div>
+
+        <div id="actionCluster" class="action-cluster">
+          <button id="heavyBtn" class="act-btn heavy" type="button">Сильн.</button>
+          <button id="actBtn" class="act-btn act" type="button">Действ.</button>
+          <button id="dodgeBtn" class="act-btn dodge" type="button">Рывок</button>
+          <button id="atkBtn" class="act-btn atk" type="button">Удар</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Shell (Bag, Craft, Shop, Village, NPCs, Map, Quests, Skills, Settings, Pause, Lore, Death) -->
+    <div id="modalOverlay" class="overlay modal-overlay hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="modalTitle" class="modal-title">Меню</h2>
+          <button id="modalCloseBtn" class="close-btn" type="button" aria-label="Закрыть">✕</button>
+        </div>
+        <div id="modalTabs" class="modal-tabs hidden"></div>
+        <div id="modalBody" class="modal-body"></div>
+        <div id="modalFooter" class="modal-footer hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/data_game.js"></script>
+  <script src="js/data_skins.js"></script>
+  <script src="js/data_village.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
