@@ -310,15 +310,48 @@ func _build_build_bar() -> void:
 	_build_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_build_bar.offset_left = 8
 	_build_bar.offset_right = -8
-	_build_bar.offset_top = -205
+	_build_bar.offset_top = -236
 	_build_bar.offset_bottom = -156
 	_build_bar.visible = false
-	_build_bar.add_theme_stylebox_override("panel", _make_style(Color(0.08, 0.12, 0.16, 0.92), Color("#54f08c"), 8))
+	_build_bar.add_theme_stylebox_override("panel", _make_style(Color(0.08, 0.12, 0.16, 0.94), Color("#54f08c"), 8))
 	_root.add_child(_build_bar)
+
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	_build_bar.add_child(v)
+
+	var hint := Label.new()
+	hint.text = "Готовые дома (ставятся целиком за ресурсы):" if GameState.lang == "ru" else "Ready homes (placed whole for resources):"
+	hint.add_theme_font_size_override("font_size", 10)
+	hint.add_theme_color_override("font_color", Color("#ffe082"))
+	v.add_child(hint)
+
+	var scroll_homes := ScrollContainer.new()
+	scroll_homes.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll_homes.custom_minimum_size = Vector2(0, 40)
+	v.add_child(scroll_homes)
+	var hbox_h := HBoxContainer.new()
+	hbox_h.add_theme_constant_override("separation", 4)
+	scroll_homes.add_child(hbox_h)
+	for hid in VillageCatalog.READY_HOMES.keys():
+		var id: String = str(hid)
+		var hdef: Dictionary = VillageCatalog.READY_HOMES[id]
+		var hb := _make_btn(str(hdef.get("name_" + GameState.lang, id)), Vector2(110, 36), Color("#3a4a2a"))
+		var icon_id: String = str(hdef.get("icon", "small_house"))
+		hb.icon = SkinSpriteBuilder.get_building_tex(icon_id, 1)
+		hb.expand_icon = true
+		hb.pressed.connect(func():
+			world.selected_build_id = id
+			SoundManager.play_ui_click()
+			var req: Dictionary = hdef.get("req", {})
+			GameState.toast(_format_reqs(req), Color("#ffe082"))
+		)
+		hbox_h.add_child(hb)
 
 	var scroll := ScrollContainer.new()
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_build_bar.add_child(scroll)
+	scroll.custom_minimum_size = Vector2(0, 40)
+	v.add_child(scroll)
 
 	var hbox := HBoxContainer.new()
 	hbox.add_theme_constant_override("separation", 4)
@@ -432,11 +465,21 @@ func _toggle_build_mode() -> void:
 		_act_btn.text = GameState.t("remove")
 		_heavy_btn.text = GameState.t("rotate")
 		_dodge_btn.text = GameState.t("cancel")
+		_show_build_hint()
 	else:
 		_atk_btn.text = GameState.t("attack")
 		_act_btn.text = GameState.t("interact")
 		_heavy_btn.text = GameState.t("heavy")
 		_dodge_btn.text = GameState.t("dodge")
+
+func _show_build_hint() -> void:
+	if world == null:
+		return
+	var bid: String = str(world.selected_build_id)
+	if VillageCatalog.is_ready_home(bid):
+		var h: Dictionary = VillageCatalog.get_ready_home(bid)
+		var nm: String = str(h.get("name_" + GameState.lang, bid))
+		GameState.toast(("Готовый дом: " if GameState.lang == "ru" else "Ready home: ") + nm, Color("#ffe082"))
 
 func update_runtime(ctx: Dictionary, boss: GameEnemy) -> void:
 	var st: Dictionary = GameState.player_stats
@@ -786,6 +829,11 @@ func _build_craft_panel() -> void:
 func _format_reqs(req: Dictionary) -> String:
 	var parts: Array[String] = []
 	for k in req.keys():
+		if str(k) == "coins":
+			var own_c: int = int(GameState.coins)
+			var need_c: int = int(req[k])
+			parts.append("%s %d/%d" % [("Монеты" if GameState.lang == "ru" else "Coins"), own_c, need_c])
+			continue
 		var own: int = GameState.get_item_count(str(k))
 		var need: int = int(req[k])
 		parts.append("%s %d/%d" % [GameData.get_item_name(str(k), GameState.lang), own, need])

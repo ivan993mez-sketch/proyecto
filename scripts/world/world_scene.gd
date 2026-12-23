@@ -527,11 +527,28 @@ func _draw() -> void:
 	if build_mode:
 		var target_tile: Vector2i = _get_build_target_tile()
 		var ok: bool = can_place_building(selected_build_id, target_tile)
-		var rect := Rect2(Vector2(target_tile) * ts, Vector2(ts, ts))
-		draw_rect(rect, Color(0.2, 0.9, 0.4, 0.35) if ok else Color(1.0, 0.25, 0.25, 0.4))
-		draw_rect(rect, Color(0.4, 1.0, 0.6, 0.95) if ok else Color(1.0, 0.35, 0.35, 0.95), false, 2.0)
-		var btex: Texture2D = SkinSpriteBuilder.get_building_tex(selected_build_id, 1) if VillageCatalog.is_village_building(selected_build_id) else SpriteFactory.get_building_tex(selected_build_id)
-		draw_texture(btex, rect.position, Color(1, 1, 1, 0.72))
+		var parts: Array = get_build_preview_parts()
+		for p in parts:
+			var ptx: int = int(p.get("tx", target_tile.x))
+			var pty: int = int(p.get("ty", target_tile.y))
+			var rect := Rect2(Vector2(ptx, pty) * ts, Vector2(ts, ts))
+			var fill := Color(0.2, 0.9, 0.4, 0.28) if ok else Color(1.0, 0.25, 0.25, 0.32)
+			var border := Color(0.4, 1.0, 0.6, 0.9) if ok else Color(1.0, 0.35, 0.35, 0.9)
+			draw_rect(rect, fill)
+			draw_rect(rect, border, false, 1.5)
+			var pid: String = str(p.get("id", "foundation"))
+			var btex: Texture2D
+			if VillageCatalog.is_village_building(pid):
+				btex = SkinSpriteBuilder.get_building_tex(pid, 1)
+			elif VillageCatalog.is_ready_home(pid):
+				btex = SkinSpriteBuilder.get_building_tex("small_house", 1)
+			else:
+				btex = SpriteFactory.get_building_tex(pid)
+			draw_texture(btex, rect.position, Color(1, 1, 1, 0.6))
+		# anchor marker
+		var a_rect := Rect2(Vector2(target_tile) * ts, Vector2(ts, ts))
+		draw_rect(a_rect, Color(1, 1, 1, 0.0))
+		draw_rect(a_rect, Color("#ffe082") if ok else Color("#ff7675"), false, 2.0)
 
 	# Floating weather particles (rain streaks / snow / fireflies)
 	for p in _particles:
@@ -944,24 +961,111 @@ func _get_build_target_tile() -> Vector2i:
 	var pt: Vector2 = player.global_position + player.facing_dir * 26.0
 	return Vector2i(int(floor(pt.x / float(GameConstants.TILE_SIZE))), int(floor(pt.y / float(GameConstants.TILE_SIZE))))
 
+func get_build_preview_parts() -> Array:
+	var tile: Vector2i = _get_build_target_tile()
+	if VillageCatalog.is_ready_home(selected_build_id):
+		var h: Dictionary = VillageCatalog.get_ready_home(selected_build_id)
+		var parts: Array = h.get("parts", [])
+		var out: Array = []
+		for p in parts:
+			out.append({
+				"tx": tile.x + int(p.get("dx", 0)),
+				"ty": tile.y + int(p.get("dy", 0)),
+				"id": str(p.get("id", "foundation")),
+			})
+		return out
+	return [{"tx": tile.x, "ty": tile.y, "id": selected_build_id}]
+
 func can_place_building(bid: String, tile: Vector2i) -> bool:
 	if GameState.in_dungeon_id != "":
 		return false
 	if tile.x < 4 or tile.y < 4 or tile.x >= gen.w - 4 or tile.y >= gen.h - 4:
 		return false
+	if VillageCatalog.is_ready_home(bid):
+		return can_place_ready_home(bid, tile)
+	return _can_place_single_building(bid, tile)
+
+func _can_place_single_building(bid: String, tile: Vector2i, ignore_tiles: Dictionary = {}) -> bool:
+	var k: String = "%d,%d" % [tile.x, tile.y]
+	if ignore_tiles.has(k):
+		# placing multiple parts: allow stacking furniture on a foundation from same blueprint
+		pass
 	if gen.is_tile_solid(tile.x, tile.y):
 		return false
 	for b in GameState.placed_buildings:
 		if int(b["tx"]) == tile.x and int(b["ty"]) == tile.y:
-			# Allow building furniture on top of foundation
+			if str(b["id"]) == "foundation" and bid != "foundation":
+				continue
+			# allow a furniture part to land where a foundation part from same blueprint will be
+			if ignore_tiles.has(k) and bid != "foundation" and str(b["id"]) != "foundation":
+				return false
+			if not ignore_tiles.has(k):
+				return false
+			# ignore_tiles case: occupied by existing building but we allow same-tile furniture over foundation below
 			if str(b["id"]) == "foundation" and bid != "foundation":
 				continue
 			return false
-	var req: Dictionary = VillageCatalog.get_building_def(bid).get("req", {})
-	return GameState.has_items(req)
+	return true
+
+func can_place_ready_home(home_id: String, anchor: Vector2i) -> bool:
+	var h: Dictionary = VillageCatalog.get_ready_home(home_id)
+	var parts: Array = h.get("parts", [])
+	if parts.is_empty():
+		return false
+	var req: Dictionary = h.get("req", {})
+	if not GameState.has_items(req):
+		return false
+	# collect foundation tiles from blueprint so furniture parts can share them
+	var foundation_tiles: Dictionary = {}
+	for p in parts:
+		if str(p.get("id", "")) == "foundation":
+			var tx: int = anchor.x + int(p.get("dx", 0))
+			var ty: int = anchor.y + int(p.get("dy", 0))
+			foundation_tiles["%d,%d" % [tx, ty]] = true
+	for p in parts:
+		var tx: int = anchor.x + int(p.get("dx", 0))
+		var ty: int = anchor.y + int(p.get("dy", 0))
+		var tile := Vector2i(tx, ty)
+		if tile.x < 2 or tile.y < 2 or tile.x >= gen.w - 2 or tile.y >= gen.h - 2:
+			return false
+		if gen.is_tile_solid(tx, ty):
+			return false
+		# check against existing world buildings
+		var blocked: bool = false
+		for b in GameState.placed_buildings:
+			if int(b["tx"]) == tx and int(b["ty"]) == ty:
+				var existing: String = str(b.get("id", ""))
+				var placing: String = str(p.get("id", ""))
+				if existing == "foundation" and placing != "foundation":
+					blocked = false
+				elif foundation_tiles.has("%d,%d" % [tx, ty]) and placing != "foundation":
+					# will be placed over our own foundation part in same blueprint
+					blocked = false
+				else:
+					blocked = true
+				break
+		if blocked:
+			return false
+	# also ensure no duplicate non-foundation footprint inside own blueprint
+	var seen: Dictionary = {}
+	for p in parts:
+		var tx: int = anchor.x + int(p.get("dx", 0))
+		var ty: int = anchor.y + int(p.get("dy", 0))
+		var k: String = "%d,%d" % [tx, ty]
+		var pid: String = str(p.get("id", ""))
+		if seen.has(k):
+			var prev: String = str(seen[k])
+			var ok_pair: bool = (prev == "foundation" and pid != "foundation") or (pid == "foundation" and prev != "foundation")
+			if not ok_pair:
+				return false
+		seen[k] = pid
+	return true
 
 func try_place_building() -> void:
 	var tile: Vector2i = _get_build_target_tile()
+	if VillageCatalog.is_ready_home(selected_build_id):
+		_place_ready_home(selected_build_id, tile)
+		return
 	if not can_place_building(selected_build_id, tile):
 		SoundManager.play_ui_error()
 		GameState.toast("Нельзя построить здесь" if GameState.lang == "ru" else "Cannot place here", Color("#ff7675"))
@@ -969,13 +1073,20 @@ func try_place_building() -> void:
 	var bdef: Dictionary = VillageCatalog.get_building_def(selected_build_id)
 	if not GameState.consume_dict(bdef.get("req", {})):
 		return
+	_place_single_building(selected_build_id, tile.x, tile.y)
+	_col_refresh_tile = Vector2i(-999, -999)
+	SoundManager.play_sfx("build")
+	GameState.toast(str(bdef.get("name_" + GameState.lang, selected_build_id)), Color("#9effb8"))
+
+func _place_single_building(bid: String, tx: int, ty: int) -> void:
+	var bdef: Dictionary = VillageCatalog.get_building_def(bid)
 	var max_hp: int = int(bdef.get("hp", 100))
 	if GameState.unlocked_perks.has("master_builder"):
 		max_hp = int(float(max_hp) * 1.4)
 	var entry: Dictionary = {
-		"id": selected_build_id,
-		"tx": tile.x,
-		"ty": tile.y,
+		"id": bid,
+		"tx": tx,
+		"ty": ty,
 		"hp": max_hp,
 		"max_hp": max_hp,
 		"level": 1,
@@ -985,23 +1096,48 @@ func try_place_building() -> void:
 	}
 	GameState.placed_buildings.append(entry)
 	_spawn_building_visual(GameState.placed_buildings.size() - 1)
-	_col_refresh_tile = Vector2i(-999, -999)
 	GameState.structures_built += 1
 	GameState.add_xp(18)
 	GameState.add_skill_xp("building", 2)
-	GameState.advance_quest("build", selected_build_id, 1)
-	# Advance NPC build quests
+	GameState.advance_quest("build", bid, 1)
 	for n in VillageCatalog.NPCS:
 		var nid: String = str(n["id"])
 		var qs: Dictionary = GameState.npc_quests.get(nid, {})
 		if str(qs.get("state", "")) == "active":
 			var q: Dictionary = n.get("quest", {})
-			if str(q.get("goal", "")) == "build" and (str(q.get("target", "")) == "*" or str(q.get("target", "")) == selected_build_id):
+			if str(q.get("goal", "")) == "build" and (str(q.get("target", "")) == "*" or str(q.get("target", "")) == bid):
 				qs["progress"] = int(qs.get("progress", 0)) + 1
 				GameState.npc_quests[nid] = qs
 	GameState.village_changed.emit()
+
+func _place_ready_home(home_id: String, anchor: Vector2i) -> void:
+	if not can_place_ready_home(home_id, anchor):
+		SoundManager.play_ui_error()
+		GameState.toast("Не хватает места или ресурсов" if GameState.lang == "ru" else "Not enough space or resources", Color("#ff7675"))
+		return
+	var h: Dictionary = VillageCatalog.get_ready_home(home_id)
+	var req: Dictionary = h.get("req", {})
+	if not GameState.consume_dict(req):
+		SoundManager.play_ui_error()
+		GameState.toast("Недостаточно ресурсов" if GameState.lang == "ru" else "Not enough resources", Color("#ff7675"))
+		return
+	var parts: Array = h.get("parts", [])
+	# place foundations first so furniture can sit on them
+	var ordered: Array = []
+	for p in parts:
+		if str(p.get("id", "")) == "foundation":
+			ordered.append(p)
+	for p in parts:
+		if str(p.get("id", "")) != "foundation":
+			ordered.append(p)
+	for p in ordered:
+		var tx: int = anchor.x + int(p.get("dx", 0))
+		var ty: int = anchor.y + int(p.get("dy", 0))
+		_place_single_building(str(p.get("id", "foundation")), tx, ty)
+	_col_refresh_tile = Vector2i(-999, -999)
 	SoundManager.play_sfx("build")
-	GameState.toast(str(bdef.get("name_" + GameState.lang, selected_build_id)), Color("#9effb8"))
+	var nm: String = str(h.get("name_" + GameState.lang, home_id))
+	GameState.toast(("Построено: " if GameState.lang == "ru" else "Built: ") + nm, Color("#9effb8"))
 
 func refresh_building_visuals() -> void:
 	_rebuild_dynamic_world()

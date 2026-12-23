@@ -215,3 +215,97 @@ static func get_npc_def(npc_id: String) -> Dictionary:
 		if str(n["id"]) == npc_id:
 			return n
 	return NPCS[0]
+
+# Ready-made house blueprints (place whole structure at once for resources).
+# Parts are relative to the anchor tile (0,0) chosen by the player.
+# "req" is the TOTAL resource cost (charged on placement). Parts are spawned as normal buildings.
+const READY_HOMES: Dictionary = {
+	"starter_cabin": {
+		"name_ru": "Малый деревянный дом",
+		"name_en": "Small Wooden Cabin",
+		"desc_ru": "Готовый дом 4x4: стены, пол, дверь, кровать, костёр, сундук.",
+		"desc_en": "Ready 4x4 home: walls, floor, door, bed, campfire, chest.",
+		"icon": "small_house",
+		"req": {"wood": 38, "stone": 6, "fiber": 2, "stick": 2},
+		"parts": [
+			{"dx": 0, "dy": 0, "id": "wood_wall"}, {"dx": 1, "dy": 0, "id": "wood_wall"}, {"dx": 2, "dy": 0, "id": "wood_wall"}, {"dx": 3, "dy": 0, "id": "wood_wall"},
+			{"dx": 0, "dy": 1, "id": "wood_wall"}, {"dx": 1, "dy": 1, "id": "foundation"}, {"dx": 2, "dy": 1, "id": "foundation"}, {"dx": 3, "dy": 1, "id": "wood_wall"},
+			{"dx": 0, "dy": 2, "id": "wood_wall"}, {"dx": 1, "dy": 2, "id": "foundation"}, {"dx": 2, "dy": 2, "id": "foundation"}, {"dx": 3, "dy": 2, "id": "wood_wall"},
+			{"dx": 0, "dy": 3, "id": "wood_wall"}, {"dx": 1, "dy": 3, "id": "door"}, {"dx": 2, "dy": 3, "id": "wood_wall"}, {"dx": 3, "dy": 3, "id": "wood_wall"},
+			{"dx": 1, "dy": 1, "id": "bed"}, {"dx": 2, "dy": 1, "id": "chest"}, {"dx": 2, "dy": 2, "id": "campfire"},
+		]
+	},
+	"large_wood_house": {
+		"name_ru": "Большой деревянный дом",
+		"name_en": "Large Wooden House",
+		"desc_ru": "Просторный дом 5x5: пол, мебель, костёр, светильник, верстак.",
+		"desc_en": "Spacious 5x5 home: floor, furniture, campfire, lantern, workbench.",
+		"icon": "big_house",
+		"req": {"wood": 62, "stone": 8, "fiber": 4, "stick": 4, "rope": 2, "cloth": 2},
+		"parts": [
+			{"dx": 0, "dy": 0, "id": "wood_wall"}, {"dx": 1, "dy": 0, "id": "wood_wall"}, {"dx": 2, "dy": 0, "id": "wood_wall"}, {"dx": 3, "dy": 0, "id": "wood_wall"}, {"dx": 4, "dy": 0, "id": "wood_wall"},
+			{"dx": 0, "dy": 1, "id": "wood_wall"}, {"dx": 1, "dy": 1, "id": "foundation"}, {"dx": 2, "dy": 1, "id": "foundation"}, {"dx": 3, "dy": 1, "id": "foundation"}, {"dx": 4, "dy": 1, "id": "wood_wall"},
+			{"dx": 0, "dy": 2, "id": "wood_wall"}, {"dx": 1, "dy": 2, "id": "foundation"}, {"dx": 2, "dy": 2, "id": "foundation"}, {"dx": 3, "dy": 2, "id": "foundation"}, {"dx": 4, "dy": 2, "id": "wood_wall"},
+			{"dx": 0, "dy": 3, "id": "wood_wall"}, {"dx": 1, "dy": 3, "id": "foundation"}, {"dx": 2, "dy": 3, "id": "foundation"}, {"dx": 3, "dy": 3, "id": "foundation"}, {"dx": 4, "dy": 3, "id": "wood_wall"},
+			{"dx": 0, "dy": 4, "id": "wood_wall"}, {"dx": 1, "dy": 4, "id": "wood_wall"}, {"dx": 2, "dy": 4, "id": "door"}, {"dx": 3, "dy": 4, "id": "wood_wall"}, {"dx": 4, "dy": 4, "id": "wood_wall"},
+			{"dx": 1, "dy": 1, "id": "bed"}, {"dx": 3, "dy": 1, "id": "chest"}, {"dx": 2, "dy": 2, "id": "campfire"}, {"dx": 3, "dy": 2, "id": "workbench"}, {"dx": 1, "dy": 3, "id": "torch"},
+		]
+	},
+	"stone_house_ready": {
+		"name_ru": "Каменный дом",
+		"name_en": "Stone House",
+		"desc_ru": "Крепкий дом 4x4 из камня: тёплый, прочный, с мебелью.",
+		"desc_en": "Sturdy 4x4 stone home: warm, durable, furnished.",
+		"icon": "stone_house",
+		"req": {"stone": 44, "wood": 16, "clay": 8, "fiber": 2, "stick": 2, "rope": 1, "cloth": 2},
+		"parts": [
+			{"dx": 0, "dy": 0, "id": "stone_wall"}, {"dx": 1, "dy": 0, "id": "stone_wall"}, {"dx": 2, "dy": 0, "id": "stone_wall"}, {"dx": 3, "dy": 0, "id": "stone_wall"},
+			{"dx": 0, "dy": 1, "id": "stone_wall"}, {"dx": 1, "dy": 1, "id": "foundation"}, {"dx": 2, "dy": 1, "id": "foundation"}, {"dx": 3, "dy": 1, "id": "stone_wall"},
+			{"dx": 0, "dy": 2, "id": "stone_wall"}, {"dx": 1, "dy": 2, "id": "foundation"}, {"dx": 2, "dy": 2, "id": "foundation"}, {"dx": 3, "dy": 2, "id": "stone_wall"},
+			{"dx": 0, "dy": 3, "id": "stone_wall"}, {"dx": 1, "dy": 3, "id": "door"}, {"dx": 2, "dy": 3, "id": "stone_wall"}, {"dx": 3, "dy": 3, "id": "stone_wall"},
+			{"dx": 1, "dy": 1, "id": "bed"}, {"dx": 2, "dy": 1, "id": "chest"}, {"dx": 2, "dy": 2, "id": "campfire"},
+		]
+	},
+	"workshop_house": {
+		"name_ru": "Дом-мастерская",
+		"name_en": "Workshop House",
+		"desc_ru": "Дом 5x4 с верстаком, печью и наковальней внутри.",
+		"desc_en": "5x4 home with workbench, furnace and anvil inside.",
+		"icon": "smithy",
+		"req": {"wood": 34, "stone": 20, "clay": 4, "iron_ingot": 4, "fiber": 2, "stick": 2, "rope": 1, "cloth": 2},
+		"parts": [
+			{"dx": 0, "dy": 0, "id": "wood_wall"}, {"dx": 1, "dy": 0, "id": "wood_wall"}, {"dx": 2, "dy": 0, "id": "wood_wall"}, {"dx": 3, "dy": 0, "id": "wood_wall"}, {"dx": 4, "dy": 0, "id": "wood_wall"},
+			{"dx": 0, "dy": 1, "id": "wood_wall"}, {"dx": 1, "dy": 1, "id": "foundation"}, {"dx": 2, "dy": 1, "id": "foundation"}, {"dx": 3, "dy": 1, "id": "foundation"}, {"dx": 4, "dy": 1, "id": "wood_wall"},
+			{"dx": 0, "dy": 2, "id": "wood_wall"}, {"dx": 1, "dy": 2, "id": "foundation"}, {"dx": 2, "dy": 2, "id": "foundation"}, {"dx": 3, "dy": 2, "id": "foundation"}, {"dx": 4, "dy": 2, "id": "wood_wall"},
+			{"dx": 0, "dy": 3, "id": "wood_wall"}, {"dx": 1, "dy": 3, "id": "wood_wall"}, {"dx": 2, "dy": 3, "id": "door"}, {"dx": 3, "dy": 3, "id": "wood_wall"}, {"dx": 4, "dy": 3, "id": "wood_wall"},
+			{"dx": 1, "dy": 1, "id": "bed"}, {"dx": 3, "dy": 1, "id": "chest"}, {"dx": 1, "dy": 2, "id": "workbench"}, {"dx": 2, "dy": 2, "id": "furnace"}, {"dx": 3, "dy": 2, "id": "anvil"},
+		]
+	},
+	"farmstead_house": {
+		"name_ru": "Фермерская усадьба",
+		"name_en": "Farmstead",
+		"desc_ru": "Дом 4x4 с грядками и забором рядом для фермы.",
+		"desc_en": "4x4 home with plots and a fence for farming.",
+		"icon": "farm_b",
+		"req": {"wood": 40, "stone": 6, "fiber": 2, "stick": 8, "clay": 3, "rope": 1, "cloth": 2},
+		"parts": [
+			{"dx": 0, "dy": 0, "id": "wood_wall"}, {"dx": 1, "dy": 0, "id": "wood_wall"}, {"dx": 2, "dy": 0, "id": "wood_wall"}, {"dx": 3, "dy": 0, "id": "wood_wall"},
+			{"dx": 0, "dy": 1, "id": "wood_wall"}, {"dx": 1, "dy": 1, "id": "foundation"}, {"dx": 2, "dy": 1, "id": "foundation"}, {"dx": 3, "dy": 1, "id": "wood_wall"},
+			{"dx": 0, "dy": 2, "id": "wood_wall"}, {"dx": 1, "dy": 2, "id": "foundation"}, {"dx": 2, "dy": 2, "id": "foundation"}, {"dx": 3, "dy": 2, "id": "wood_wall"},
+			{"dx": 0, "dy": 3, "id": "wood_wall"}, {"dx": 1, "dy": 3, "id": "door"}, {"dx": 2, "dy": 3, "id": "wood_wall"}, {"dx": 3, "dy": 3, "id": "wood_wall"},
+			{"dx": 1, "dy": 1, "id": "bed"}, {"dx": 2, "dy": 2, "id": "chest"},
+			{"dx": 4, "dy": 1, "id": "farm_plot"}, {"dx": 4, "dy": 2, "id": "farm_plot"}, {"dx": 5, "dy": 1, "id": "farm_plot"}, {"dx": 5, "dy": 2, "id": "farm_plot"},
+			{"dx": 4, "dy": 0, "id": "fence"}, {"dx": 5, "dy": 0, "id": "fence"}, {"dx": 5, "dy": 3, "id": "fence"}, {"dx": 4, "dy": 3, "id": "fence"},
+		]
+	},
+}
+
+static func is_ready_home(bid: String) -> bool:
+	return READY_HOMES.has(bid)
+
+static func get_ready_home(bid: String) -> Dictionary:
+	return READY_HOMES.get(bid, {})
+
+static func get_home_total_req(bid: String) -> Dictionary:
+	var h: Dictionary = get_ready_home(bid)
+	return h.get("req", {})
