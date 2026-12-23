@@ -427,6 +427,15 @@ html, body {
 .build-chip.village {
   border-color: #4f8c6c;
 }
+.build-chip.ready {
+  border-color: #d4a84a;
+  background: #3a2f1a;
+  min-width: 76px;
+}
+.build-chip.ready.active {
+  border-color: #ffe082;
+  background: #5a4520;
+}
 .build-chip img, .build-chip canvas {
   width: 28px;
   height: 28px;

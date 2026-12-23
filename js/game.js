@@ -220,26 +220,34 @@
     });
   }
 
+  function isReadyHouse(id) { return !!(VC.READY_HOUSES && VC.READY_HOUSES[id]); }
+  function readyHouseName(id) { const d = VC.READY_HOUSES[id]; return d ? (d['name_' + S.lang] || d.name_ru) : id; }
+  function readyHouseReqs(id) { const d = VC.READY_HOUSES[id]; return d ? (d.req || {}) : {}; }
+
   function buildBuildBar() {
     const sc = $('buildScroll'); sc.innerHTML = '';
-    const addChip = (id, name, isVillage) => {
+    const addChip = (id, name, cls, iconId, reqs) => {
       const c = document.createElement('button');
       c.type = 'button';
-      c.className = 'build-chip' + (isVillage ? ' village' : '') + (selectedBuildId === id ? ' active' : '');
+      c.className = 'build-chip ' + (cls || '') + (selectedBuildId === id ? ' active' : '');
       const img = document.createElement('img');
-      img.src = Spr.buildingUrl(id, 1);
+      img.src = Spr.buildingUrl(iconId || id, 1);
       const sp = document.createElement('span'); sp.textContent = name;
       c.append(img, sp);
       c.onclick = () => {
         selectedBuildId = id;
         AFX.play('ui_click');
-        toast(fmtReqs(VC.getBuildingDef(id).req || {}), '#aef2ff');
+        const rh = VC.READY_HOUSES[id];
+        if (rh) toast((S.lang === 'ru' ? 'Готовый дом: ' : 'Ready house: ') + fmtReqs(reqs || rh.req || {}), '#aef2ff');
+        else toast(fmtReqs(reqs || VC.getBuildingDef(id).req || {}), '#aef2ff');
         buildBuildBar();
       };
       sc.appendChild(c);
     };
-    for (const k in GD.BUILDINGS) addChip(k, GD.BUILDINGS[k]['name_' + S.lang] || GD.BUILDINGS[k].name_ru, false);
-    for (const k in VC.VILLAGE_BUILDINGS) addChip(k, VC.buildingName(k, S.lang), true);
+    const rh = VC.READY_HOUSES || {};
+    for (const k in rh) addChip(k, readyHouseName(k), 'ready', rh[k].icon || 'small_house', rh[k].req || {});
+    for (const k in GD.BUILDINGS) addChip(k, GD.BUILDINGS[k]['name_' + S.lang] || GD.BUILDINGS[k].name_ru, '', k, GD.BUILDINGS[k].req || {});
+    for (const k in VC.VILLAGE_BUILDINGS) addChip(k, VC.buildingName(k, S.lang), 'village', k, VC.VILLAGE_BUILDINGS[k].req || {});
   }
 
   function toggleBuildMode() {
@@ -523,26 +531,72 @@
   function buildTargetTile() {
     return { x: Math.floor((S.playerPos.x + facing.x * 26) / TS), y: Math.floor((S.playerPos.y + facing.y * 26) / TS) };
   }
-  function canPlace(bid, tile) {
-    if (S.inDungeonId || tile.x < 4 || tile.y < 4 || tile.x >= world.w - 4 || tile.y >= world.h - 4) return false;
-    if (world.isTileSolid(tile.x, tile.y)) return false;
+  function buildingOccupied(tx, ty) {
+    return S.placedBuildings.some(b => b.tx === tx && b.ty === ty);
+  }
+  function canPlaceSingle(bid, tx, ty) {
+    if (S.inDungeonId || tx < 4 || ty < 4 || tx >= world.w - 4 || ty >= world.h - 4) return false;
+    if (world.isTileSolid(tx, ty)) return false;
     for (const b of S.placedBuildings) {
-      if (b.tx === tile.x && b.ty === tile.y && !(b.id === 'foundation' && bid !== 'foundation')) return false;
+      if (b.tx === tx && b.ty === ty && !(b.id === 'foundation' && bid !== 'foundation')) return false;
     }
+    return true;
+  }
+  function readyHouseCells(id, anchorTx, anchorTy) {
+    const rh = VC.READY_HOUSES[id];
+    if (!rh) return [];
+    const cells = [];
+    for (let ry = 0; ry < rh.h; ry++) {
+      for (let rx = 0; rx < rh.w; rx++) {
+        const cellId = (rh.cells && rh.cells[ry] && rh.cells[ry][rx]) || null;
+        if (!cellId) continue;
+        cells.push({ id: cellId, tx: anchorTx + rx, ty: anchorTy + ry });
+      }
+    }
+    return cells;
+  }
+  function canPlaceReady(id, anchor) {
+    const rh = VC.READY_HOUSES[id];
+    if (!rh) return false;
+    if (!S.hasItems(rh.req || {})) return false;
+    const cells = readyHouseCells(id, anchor.x, anchor.y);
+    if (!cells.length) return false;
+    for (const c of cells) {
+      if (!canPlaceSingle(c.id, c.tx, c.ty)) return false;
+    }
+    return true;
+  }
+  function canPlace(bid, tile) {
+    if (isReadyHouse(bid)) return canPlaceReady(bid, tile);
+    if (!canPlaceSingle(bid, tile.x, tile.y)) return false;
     return S.hasItems(VC.getBuildingDef(bid).req || {});
+  }
+  function placeBuildingRecord(bid, tx, ty) {
+    const def = VC.getBuildingDef(bid);
+    const hp = Math.round((def.hp || 100) * (S.unlockedPerks.includes('master_builder') ? 1.4 : 1));
+    S.placedBuildings.push({ id: bid, tx, ty, hp, max_hp: hp, level: 1, rot: buildRot, chest: [], crop: null });
+    S.structuresBuilt++; S.addXp(18); S.addSkillXp('building', 2); S.advanceQuest('build', bid, 1);
+    VC.NPCS.forEach(n => {
+      const qs = S.npcQuests[n.id];
+      if (qs && qs.state === 'active' && n.quest.goal === 'build' && (n.quest.target === '*' || n.quest.target === bid)) qs.progress = (qs.progress || 0) + 1;
+    });
   }
   function tryPlaceBuilding() {
     const t = buildTargetTile();
+    if (isReadyHouse(selectedBuildId)) {
+      const rh = VC.READY_HOUSES[selectedBuildId];
+      if (!canPlaceReady(selectedBuildId, t)) { AFX.play('ui_error'); toast(S.lang === 'ru' ? 'Нельзя поставить здесь (нужно свободное место и ресурсы)' : 'Cannot place here (need free space and resources)', '#ff7675'); return; }
+      if (!S.consumeDict(rh.req || {})) return;
+      const cells = readyHouseCells(selectedBuildId, t.x, t.y);
+      for (const c of cells) placeBuildingRecord(c.id, c.tx, c.ty);
+      AFX.play('build');
+      toast((S.lang === 'ru' ? 'Готовый дом поставлен: ' : 'Ready house placed: ') + readyHouseName(selectedBuildId), '#9effb8');
+      return;
+    }
     if (!canPlace(selectedBuildId, t)) { AFX.play('ui_error'); toast(S.lang === 'ru' ? 'Нельзя построить здесь' : 'Cannot place here', '#ff7675'); return; }
     const def = VC.getBuildingDef(selectedBuildId);
     if (!S.consumeDict(def.req || {})) return;
-    const hp = Math.round((def.hp || 100) * (S.unlockedPerks.includes('master_builder') ? 1.4 : 1));
-    S.placedBuildings.push({ id: selectedBuildId, tx: t.x, ty: t.y, hp, max_hp: hp, level: 1, rot: buildRot, chest: [], crop: null });
-    S.structuresBuilt++; S.addXp(18); S.addSkillXp('building', 2); S.advanceQuest('build', selectedBuildId, 1);
-    VC.NPCS.forEach(n => {
-      const qs = S.npcQuests[n.id];
-      if (qs && qs.state === 'active' && n.quest.goal === 'build' && (n.quest.target === '*' || n.quest.target === selectedBuildId)) qs.progress = (qs.progress || 0) + 1;
-    });
+    placeBuildingRecord(selectedBuildId, t.x, t.y);
     AFX.play('build');
     toast(VC.buildingName(selectedBuildId, S.lang), '#9effb8');
   }
@@ -1186,15 +1240,48 @@
 
     // Build preview
     if (buildMode) {
-      const bt = buildTargetTile(), ok = canPlace(selectedBuildId, bt);
-      ctx.fillStyle = ok ? 'rgba(60,235,110,0.34)' : 'rgba(255,70,70,0.4)';
-      ctx.fillRect(bt.x * TS, bt.y * TS, TS, TS);
-      ctx.strokeStyle = ok ? '#7effb0' : '#ff6b6b'; ctx.lineWidth = 1.6;
-      ctx.strokeRect(bt.x * TS, bt.y * TS, TS, TS);
-      ctx.globalAlpha = 0.72;
-      const bi = Spr.building(selectedBuildId, 1);
-      ctx.drawImage(bi, bt.x * TS + 12 - bi.width / 2, bt.y * TS + 12 - bi.height / 2);
-      ctx.globalAlpha = 1;
+      if (isReadyHouse(selectedBuildId)) {
+        const bt = buildTargetTile();
+        const cells = readyHouseCells(selectedBuildId, bt.x, bt.y);
+        const okAll = canPlaceReady(selectedBuildId, bt);
+        for (const c of cells) {
+          const ok = canPlaceSingle(c.id, c.tx, c.ty);
+          const img = Spr.building(c.id, 1);
+          const x = c.tx * TS + (TS - img.width) / 2;
+          const y = c.ty * TS + (TS - img.height) / 2;
+          ctx.save();
+          ctx.globalAlpha = 0.45;
+          ctx.drawImage(img, x, y);
+          ctx.globalAlpha = 0.22;
+          ctx.fillStyle = ok ? '#53e09b' : '#ff5a5a';
+          ctx.fillRect(c.tx * TS + 2, c.ty * TS + 2, TS - 4, TS - 4);
+          ctx.restore();
+          ctx.strokeStyle = ok ? '#7effb0' : '#ff6b6b'; ctx.lineWidth = 1;
+          ctx.strokeRect(c.tx * TS + 1, c.ty * TS + 1, TS - 2, TS - 2);
+        }
+        const rh = VC.READY_HOUSES[selectedBuildId];
+        if (rh) {
+          const name = readyHouseName(selectedBuildId);
+          const label = (okAll ? '✔ ' : '✖ ') + name;
+          ctx.save();
+          ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+          const px = (bt.x + rh.w / 2) * TS, py = bt.y * TS - 4;
+          const tw = ctx.measureText(label).width;
+          ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(px - tw / 2 - 4, py - 12, tw + 8, 14);
+          ctx.fillStyle = okAll ? '#9effb8' : '#ff9a9a'; ctx.fillText(label, px, py);
+          ctx.restore();
+        }
+      } else {
+        const bt = buildTargetTile(), ok = canPlace(selectedBuildId, bt);
+        ctx.fillStyle = ok ? 'rgba(60,235,110,0.34)' : 'rgba(255,70,70,0.4)';
+        ctx.fillRect(bt.x * TS, bt.y * TS, TS, TS);
+        ctx.strokeStyle = ok ? '#7effb0' : '#ff6b6b'; ctx.lineWidth = 1.6;
+        ctx.strokeRect(bt.x * TS, bt.y * TS, TS, TS);
+        ctx.globalAlpha = 0.72;
+        const bi = Spr.building(selectedBuildId, 1);
+        ctx.drawImage(bi, bt.x * TS + 12 - bi.width / 2, bt.y * TS + 12 - bi.height / 2);
+        ctx.globalAlpha = 1;
+      }
     }
 
     // Projectiles, rings, weather, floating text

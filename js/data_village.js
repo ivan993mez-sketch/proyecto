@@ -80,8 +80,70 @@
     { id: 'treasure', name_ru: 'Находка сокровищ!', name_en: 'Treasure Found!', desc_ru: 'Жители нашли сундук (+120 мон.).', desc_en: 'Chest unearthed (+120 coins).', income_mult: 1.15, happiness: 10 }
   ];
 
+  const READY_HOUSES = {
+    ready_cabin: {
+      name_ru: 'Готовая хижина', name_en: 'Ready Cabin', icon: 'small_house',
+      desc_ru: 'Готовый деревянный дом 3×3. Поставить — и можно жить.', desc_en: 'Ready 3×3 wooden house. Place and move in.',
+      req: { wood: 30, stone: 2, rope: 1 },
+      w: 3, h: 3,
+      cells: [
+        ['wood_wall','wood_wall','wood_wall'],
+        ['wood_wall','foundation','wood_wall'],
+        ['wood_wall','door','wood_wall']
+      ]
+    },
+    ready_wood_house: {
+      name_ru: 'Готовый деревянный дом', name_en: 'Ready Wood House', icon: 'big_house',
+      desc_ru: 'Просторный дом 4×4 с кроватью и сундуком.', desc_en: 'Spacious 4×4 house with bed and chest.',
+      req: { wood: 52, stone: 4, rope: 2, cloth: 2 },
+      w: 4, h: 4,
+      cells: [
+        ['wood_wall','wood_wall','wood_wall','wood_wall'],
+        ['wood_wall','bed','chest','wood_wall'],
+        ['wood_wall','foundation','foundation','wood_wall'],
+        ['wood_wall','door','wood_wall','wood_wall']
+      ]
+    },
+    ready_stone_house: {
+      name_ru: 'Готовый каменный дом', name_en: 'Ready Stone House', icon: 'stone_house',
+      desc_ru: 'Крепкий каменный дом 4×4.', desc_en: 'Sturdy 4×4 stone house.',
+      req: { stone: 46, wood: 10, clay: 8, rope: 1, cloth: 2 },
+      w: 4, h: 4,
+      cells: [
+        ['stone_wall','stone_wall','stone_wall','stone_wall'],
+        ['stone_wall','bed','chest','stone_wall'],
+        ['stone_wall','foundation','foundation','stone_wall'],
+        ['stone_wall','door','stone_wall','stone_wall']
+      ]
+    },
+    ready_big_house: {
+      name_ru: 'Большой готовый дом', name_en: 'Ready Big House', icon: 'big_house',
+      desc_ru: 'Большой дом 5×4 с мебелью и костром внутри.', desc_en: 'Large 5×4 house with furniture and campfire.',
+      req: { wood: 70, stone: 14, clay: 4, rope: 3, cloth: 2 },
+      w: 5, h: 4,
+      cells: [
+        ['wood_wall','wood_wall','wood_wall','wood_wall','wood_wall'],
+        ['wood_wall','bed','foundation','chest','wood_wall'],
+        ['wood_wall','campfire','foundation','foundation','wood_wall'],
+        ['wood_wall','wood_wall','door','wood_wall','wood_wall']
+      ]
+    },
+    ready_workshop: {
+      name_ru: 'Готовая мастерская', name_en: 'Ready Workshop', icon: 'smithy',
+      desc_ru: 'Дом-мастерская 4×4 с верстаком и печью.', desc_en: '4×4 workshop house with workbench and furnace.',
+      req: { wood: 40, stone: 26, clay: 5, rope: 2 },
+      w: 4, h: 4,
+      cells: [
+        ['stone_wall','wood_wall','wood_wall','stone_wall'],
+        ['stone_wall','workbench','furnace','stone_wall'],
+        ['wood_wall','foundation','foundation','wood_wall'],
+        ['wood_wall','door','wood_wall','wood_wall']
+      ]
+    }
+  };
+
   root.VillageCatalog = {
-    VILLAGE_BUILDINGS, NPCS, SHOP_ITEMS, SPECIAL_OFFERS, SELL_PRICES, EVENTS,
+    VILLAGE_BUILDINGS, NPCS, SHOP_ITEMS, SPECIAL_OFFERS, SELL_PRICES, EVENTS, READY_HOUSES,
     isVillageBuilding(id) { return !!VILLAGE_BUILDINGS[id]; },
     getBuildingDef(id) { return VILLAGE_BUILDINGS[id] || root.GameData.BUILDINGS[id] || {}; },
     buildingName(id, lang) { const d = VILLAGE_BUILDINGS[id] || root.GameData.BUILDINGS[id]; return d ? (d['name_' + lang] || d.name_ru) : id; },
